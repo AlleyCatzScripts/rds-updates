@@ -1,0 +1,91 @@
+
+name: RDS Discord Update Announcements
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.json'
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Announce updated RDS products
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -e
+
+          files=$(git diff --name-only "$BEFORE" "$AFTER" -- '*.json')
+
+          if [ -z "$files" ]; then
+            echo "No version files changed."
+            exit 0
+          fi
+
+          while IFS= read -r file; do
+            [ -f "$file" ] || continue
+
+            resource=$(jq -r '.resource // empty' "$file")
+            version=$(jq -r '.latest_version // empty' "$file")
+            changelog=$(jq -r '.changelog // "New update available."' "$file")
+
+            if [ -z "$resource" ] || [ -z "$version" ]; then
+              echo "Skipping invalid version file: $file"
+              continue
+            fi
+
+            payload=$(jq -n \
+              --arg resource "$resource" \
+              --arg version "$version" \
+              --arg changelog "$changelog" \
+              '{
+                username: "Alley Catz Games",
+                embeds: [{
+                  title: ("New Update: " + $resource),
+                  description: "A new RDS update is now available!",
+                  color: 5793266,
+                  fields: [
+                    {
+                      name: "Version",
+                      value: $version,
+                      inline: true
+                    },
+                    {
+                      name: "Changes",
+                      value: $changelog,
+                      inline: false
+                    },
+                    {
+                      name: "Download",
+                      value: "Download through your Cfx.re Granted Assets.",
+                      inline: false
+                    }
+                  ],
+                  footer: {
+                    text: "Alley Catz Games | RDS Updates"
+                  }
+                }]
+              }')
+
+            curl --fail --silent --show-error \
+              -H "Content-Type: application/json" \
+              -d "$payload" \
+              "$DISCORD_WEBHOOK"
+
+            echo "Discord announcement sent for $resource v$version"
+
+          done <<< "$files"
