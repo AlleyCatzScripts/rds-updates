@@ -1,7 +1,18 @@
-
 {
   "resource": "RDS-CoffeeShop",
   "latest_version": "1.3.50",
-  "changelog": "Initial release.",
-  "download": "https://portal.cfx.re/"
+  "changelog": "Open Edition v1.3.50 published to the private RDS-CoffeeShop-Open repository. Escrow Edition downloads remain through Cfx.re Granted Assets.",
+  "download": "https://portal.cfx.re/",
+  "editions": {
+    "open": {
+      "latest_version": "1.3.50",
+      "download": "https://github.com/AlleyCatzScripts/RDS-CoffeeShop-Open/releases/download/v1.3.50/RDS-CoffeeShop-version-check-1.3.50.zip",
+      "access": "private"
+    },
+    "escrow": {
+      "latest_version": "1.3.50",
+      "download": "https://portal.cfx.re/",
+      "access": "cfx_granted_assets"
+    }
+  }
 }
